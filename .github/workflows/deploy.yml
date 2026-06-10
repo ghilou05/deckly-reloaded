@@ -36,5 +36,5 @@ jobs:
         uses: azure/webapps-deploy@v3
         with:
           app-name: 'deckly-api'
-          publish-profile: 
+          publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
           package: ./deckly-api.zip
