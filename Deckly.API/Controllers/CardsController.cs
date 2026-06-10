@@ -25,14 +25,24 @@ public class CardsController : ControllerBase
 
     private int GetUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
+    private static CardResponseDto MapToDto(Card card) => new CardResponseDto
+    {
+        Id = card.Id,
+        Front = card.Front,
+        Back = card.Back,
+        DeckId = card.DeckId,
+        IntervalDays = card.IntervalDays,
+        NextReviewDate = card.NextReviewDate,
+        ReviewCount = card.ReviewCount
+    };
+
     [HttpGet("deck/{deckId}")]
     public async Task<IActionResult> GetByDeckId(int deckId)
     {
         var deck = await _deckRepository.GetByIdAsync(deckId, GetUserId());
         if (deck is null) return NotFound();
-
         var cards = await _cardRepository.GetByDeckIdAsync(deckId);
-        return Ok(cards);
+        return Ok(cards.Select(MapToDto));
     }
 
     [HttpGet("{id}")]
@@ -40,7 +50,7 @@ public class CardsController : ControllerBase
     {
         var card = await _cardRepository.GetByIdAsync(id);
         if (card is null) return NotFound();
-        return Ok(card);
+        return Ok(MapToDto(card));
     }
 
     [HttpGet("deck/{deckId}/due")]
@@ -48,9 +58,8 @@ public class CardsController : ControllerBase
     {
         var deck = await _deckRepository.GetByIdAsync(deckId, GetUserId());
         if (deck is null) return NotFound();
-
         var cards = await _cardRepository.GetDueCardsAsync(deckId);
-        return Ok(cards);
+        return Ok(cards.Select(MapToDto));
     }
 
     [HttpPost]
@@ -65,7 +74,6 @@ public class CardsController : ControllerBase
         {
             if (string.IsNullOrWhiteSpace(dto.Front))
                 return BadRequest("Front is required for automatic translation.");
-
             back = await _translationService.TranslateAsync(dto.Front, deck.SourceLanguage, deck.Language);
         }
         else
@@ -82,7 +90,7 @@ public class CardsController : ControllerBase
         };
 
         var created = await _cardRepository.CreateAsync(card);
-        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        return CreatedAtAction(nameof(GetById), new { id = created.Id }, MapToDto(created));
     }
 
     [HttpDelete("{id}")]
@@ -90,10 +98,8 @@ public class CardsController : ControllerBase
     {
         var card = await _cardRepository.GetByIdAsync(id);
         if (card is null) return NotFound();
-
         var deck = await _deckRepository.GetByIdAsync(card.DeckId, GetUserId());
         if (deck is null) return Forbid();
-
         var deleted = await _cardRepository.DeleteAsync(id);
         if (!deleted) return NotFound();
         return NoContent();

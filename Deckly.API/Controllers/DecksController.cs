@@ -21,11 +21,32 @@ namespace Deckly.API.Controllers
 
         private int GetUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
+        private static DeckResponseDto MapToDto(Deck deck) => new DeckResponseDto
+        {
+            Id = deck.Id,
+            Name = deck.Name,
+            Description = deck.Description,
+            IsAutomatic = deck.IsAutomatic,
+            Language = deck.Language,
+            SourceLanguage = deck.SourceLanguage,
+            CreatedAt = deck.CreatedAt,
+            Cards = deck.Cards.Select(c => new CardResponseDto
+            {
+                Id = c.Id,
+                Front = c.Front,
+                Back = c.Back,
+                DeckId = c.DeckId,
+                IntervalDays = c.IntervalDays,
+                NextReviewDate = c.NextReviewDate,
+                ReviewCount = c.ReviewCount
+            }).ToList()
+        };
+
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
             var decks = await _deckRepository.GetAllAsync(GetUserId());
-            return Ok(decks);
+            return Ok(decks.Select(MapToDto));
         }
 
         [HttpGet("{id}")]
@@ -33,7 +54,7 @@ namespace Deckly.API.Controllers
         {
             var deck = await _deckRepository.GetByIdAsync(id, GetUserId());
             if (deck is null) return NotFound();
-            return Ok(deck);
+            return Ok(MapToDto(deck));
         }
 
         [HttpPost]
@@ -49,8 +70,8 @@ namespace Deckly.API.Controllers
                 UserId = GetUserId()
             };
             var created = await _deckRepository.CreateAsync(deck);
-            return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
-        } 
+            return CreatedAtAction(nameof(GetById), new { id = created.Id }, MapToDto(created));
+        }
 
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] CreateDeckDto dto)
@@ -65,9 +86,9 @@ namespace Deckly.API.Controllers
                 SourceLanguage = dto.SourceLanguage,
                 UserId = GetUserId()
             };
-            var updated = _deckRepository.UpdateAsync(deck);
+            var updated = await _deckRepository.UpdateAsync(deck);
             if (updated is null) return NotFound();
-            return Ok(updated);
+            return Ok(MapToDto(updated));
         }
 
         [HttpDelete("{id}")]
@@ -77,5 +98,5 @@ namespace Deckly.API.Controllers
             if (!deleted) return NotFound();
             return NoContent();
         }
-    } 
+    }
 }
