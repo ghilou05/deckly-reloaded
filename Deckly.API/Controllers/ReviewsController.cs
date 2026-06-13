@@ -54,7 +54,16 @@ public class ReviewsController : ControllerBase
 
         var nextCard = await _naiveBayesService.GetNextCardAsync(card.DeckId, GetUserId());
 
-        return Accepted(new { nextCard });
+        return Accepted(nextCard is null ? null : new CardResponseDto
+        {
+            Id = nextCard.Id,
+            Front = nextCard.Front,
+            Back = nextCard.Back,
+            DeckId = nextCard.DeckId,
+            IntervalDays = nextCard.IntervalDays,
+            NextReviewDate = nextCard.NextReviewDate,
+            ReviewCount = nextCard.ReviewCount
+        });
     }
 
     [HttpGet("deck/{deckId}/next")]
