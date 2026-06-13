@@ -66,7 +66,16 @@ public class ReviewsController : ControllerBase
         var nextCard = await _naiveBayesService.GetNextCardAsync(deckId, GetUserId());
         if (nextCard is null) return NotFound("No cards in this deck.");
 
-        return Ok(nextCard);
+        return Ok(new CardResponseDto
+        {
+            Id = nextCard.Id,
+            Front = nextCard.Front,
+            Back = nextCard.Back,
+            DeckId = nextCard.DeckId,
+            IntervalDays = nextCard.IntervalDays,
+            NextReviewDate = nextCard.NextReviewDate,
+            ReviewCount = nextCard.ReviewCount
+        });
     }
 
     [HttpGet("card/{cardId}")]
