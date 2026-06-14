@@ -16,7 +16,7 @@ builder.Services.AddScoped<IDeckRepository, DeckRepository>();
 builder.Services.AddScoped<ICardRepository, CardRepository>();
 builder.Services.AddScoped<IReviewResultRepository, ReviewResultRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<ITranslationService, TranslationService>();
+builder.Services.AddHttpClient<ITranslationService, TranslationService>();
 builder.Services.AddScoped<INaiveBayesService, NaiveBayesService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

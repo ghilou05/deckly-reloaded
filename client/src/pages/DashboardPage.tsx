@@ -1,4 +1,11 @@
 import { useState, useEffect } from 'react'
+
+const LANGUAGES = [
+  'Arabic', 'Chinese', 'Czech', 'Danish', 'Dutch', 'English', 'Finnish',
+  'French', 'German', 'Greek', 'Hebrew', 'Hindi', 'Hungarian', 'Italian',
+  'Japanese', 'Korean', 'Norwegian', 'Polish', 'Portuguese', 'Romanian',
+  'Russian', 'Spanish', 'Swedish', 'Turkish', 'Ukrainian',
+]
 import { Link } from 'react-router-dom'
 import api from '../api/axios'
 import type { Deck } from '../types'
@@ -141,26 +148,31 @@ export default function DashboardPage() {
                   <label className="block text-xs text-slate-400 mb-1.5 uppercase tracking-wider">
                     Target Language
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={language}
                     onChange={(e) => setLanguage(e.target.value)}
-                    placeholder="e.g. French"
                     required={isAutomatic}
-                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all text-sm"
-                  />
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all text-sm"
+                  >
+                    <option value="" disabled>Select language</option>
+                    {LANGUAGES.map((lang) => (
+                      <option key={lang} value={lang}>{lang}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs text-slate-400 mb-1.5 uppercase tracking-wider">
                     Source Language
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={sourceLanguage}
                     onChange={(e) => setSourceLanguage(e.target.value)}
-                    placeholder="e.g. English"
-                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all text-sm"
-                  />
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all text-sm"
+                  >
+                    {LANGUAGES.map((lang) => (
+                      <option key={lang} value={lang}>{lang}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
             )}
