@@ -1,5 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
+﻿using System.Text.Json.Serialization;
 
 namespace Deckly.Infrastructure.Models
 {
@@ -13,7 +12,9 @@ namespace Deckly.Infrastructure.Models
         public string SourceLanguage { get; set; } = "English";
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public int UserId { get; set; }
-        public User User { get; set; } = null;
+        [JsonIgnore]
+        public User User { get; set; } = null!;
+        [JsonIgnore]
         public ICollection<Card> Cards { get; set; } = new List<Card>();
 
     }
