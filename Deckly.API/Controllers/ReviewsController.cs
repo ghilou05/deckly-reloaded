@@ -96,7 +96,14 @@ public class ReviewsController : ControllerBase
         if (deck is null) return Forbid();
 
         var results = await _reviewResultRepository.GetByCardIdAsync(cardId);
-        return Ok(results);
+        return Ok(results.Select(r => new ReviewResultResponseDto
+        {
+            Id = r.Id,
+            CardId = r.CardId,
+            UserId = r.UserId,
+            Outcome = r.Outcome,
+            ReviewedAt = r.ReviewedAt
+        }));
     }
 
     private async Task UpdateCardScheduleAsync(Card card, ReviewOutcome outcome)
