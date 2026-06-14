@@ -49,8 +49,7 @@ public class ReviewsController : ControllerBase
         };
 
         await _reviewResultRepository.CreateAsync(reviewResult);
-
-        _ = Task.Run(async () => await UpdateCardScheduleAsync(card, dto.Outcome));
+        await UpdateCardScheduleAsync(card, dto.Outcome);
 
         var nextCard = await _naiveBayesService.GetNextCardAsync(card.DeckId, GetUserId());
 
