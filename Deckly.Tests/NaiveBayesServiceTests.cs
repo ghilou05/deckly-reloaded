@@ -43,12 +43,12 @@ public class NaiveBayesServiceTests
     [Fact]
     public async Task GetNextCardAsync_ReturnsCardWithLowestPredictedCorrectProbability()
     {
-        // card1: 1 correct / 3 total → termAccuracy = 0.333
-        // card2: 3 correct / 3 total → termAccuracy = 1.0
-        // overall: 4 correct / 6 → overallAccuracy = 0.667
-        // card1 score = (0.667 + 0.333) / 2 = 0.5   ← lowest, below 0.85 threshold
-        // card2 score = (0.667 + 1.0)  / 2 = 0.833  ← also below threshold
-        // prioritised list ordered by score → card1 is first
+        // C_user=4, N_user=6  →  P(Correct|User) = 4/6 ≈ 0.667
+        // card1: C_term=1, N_term=3  →  P(Term|Correct,User)=1/4=0.25,  P(Term|User)=3/6=0.5
+        //   score = 0.25 × 0.667 / 0.5 = 0.333  (below 0.85, prioritised)
+        // card2: C_term=3, N_term=3  →  P(Term|Correct,User)=3/4=0.75,  P(Term|User)=3/6=0.5
+        //   score = 0.75 × 0.667 / 0.5 = 1.0    (above 0.85, deprioritised)
+        // Only card1 in prioritised list → card1 returned
         var card1 = new Card { Id = 1, Front = "Q1", Back = "A1" };
         var card2 = new Card { Id = 2, Front = "Q2", Back = "A2" };
         _cardRepo.Setup(r => r.GetByDeckIdAsync(1)).ReturnsAsync(new List<Card> { card1, card2 });
@@ -73,8 +73,9 @@ public class NaiveBayesServiceTests
     public async Task GetNextCardAsync_DeprioritisesCardsAboveThe085Threshold()
     {
         // card1: no history → score = 0.0 (prioritised)
-        // card2: 10 correct / 10 → overallAccuracy = 1.0, termAccuracy = 1.0
-        //   score = (1.0 + 1.0) / 2 = 1.0 (above threshold, deprioritised)
+        // card2: C_term=10, N_term=10, C_user=10, N_user=10
+        //   P(Term|Correct,User)=10/10=1.0, P(Correct|User)=10/10=1.0, P(Term|User)=10/10=1.0
+        //   score = 1.0 × 1.0 / 1.0 = 1.0  (above 0.85, deprioritised)
         // Only card1 in prioritised list → card1 returned
         var card1 = new Card { Id = 1, Front = "Q1", Back = "A1" };
         var card2 = new Card { Id = 2, Front = "Q2", Back = "A2" };
@@ -93,11 +94,12 @@ public class NaiveBayesServiceTests
     [Fact]
     public async Task GetNextCardAsync_ReturnsLowestScoringCard_WhenAllCardsAreAboveThreshold()
     {
-        // card1: 10 correct / 10 → termAccuracy = 1.0
-        // card2:  9 correct / 10 → termAccuracy = 0.9
-        // overall: 19 / 20 = 0.95
-        // card1 score = (0.95 + 1.0) / 2 = 0.975
-        // card2 score = (0.95 + 0.9) / 2 = 0.925  ← lowest (both above 0.85)
+        // C_user=19, N_user=20  →  P(Correct|User) = 19/20 = 0.95
+        // card1: C_term=10, N_term=10  →  P(Term|Correct,User)=10/19, P(Term|User)=10/20=0.5
+        //   score = (10/19) × 0.95 / 0.5 = 1.0   (above 0.85)
+        // card2: C_term=9,  N_term=10  →  P(Term|Correct,User)=9/19,  P(Term|User)=10/20=0.5
+        //   score = (9/19)  × 0.95 / 0.5 = 0.9   (above 0.85) ← lowest
+        // Both above threshold → fall back to lowest overall → card2 returned
         var card1 = new Card { Id = 1, Front = "Q1", Back = "A1" };
         var card2 = new Card { Id = 2, Front = "Q2", Back = "A2" };
         _cardRepo.Setup(r => r.GetByDeckIdAsync(1)).ReturnsAsync(new List<Card> { card1, card2 });
@@ -118,8 +120,11 @@ public class NaiveBayesServiceTests
     [Fact]
     public async Task GetNextCardAsync_PrioritisesCardsWithNoHistory_AssigningThemScoreOfZero()
     {
-        // card1: 3 correct / 5 → has a positive score
-        // card2: no history → score = 0.0 → returned first
+        // C_user=3, N_user=5  →  P(Correct|User) = 3/5 = 0.6
+        // card1: C_term=3, N_term=5  →  P(Term|Correct,User)=3/3=1.0, P(Term|User)=5/5=1.0
+        //   score = 1.0 × 0.6 / 1.0 = 0.6  (below 0.85, prioritised)
+        // card2: no history → score = 0.0   (below 0.85, prioritised, lowest)
+        // prioritised list ordered by score → card2 first
         var card1 = new Card { Id = 1, Front = "Q1", Back = "A1" };
         var card2 = new Card { Id = 2, Front = "Q2", Back = "A2" };
         _cardRepo.Setup(r => r.GetByDeckIdAsync(1)).ReturnsAsync(new List<Card> { card1, card2 });
@@ -174,5 +179,32 @@ public class NaiveBayesServiceTests
 
         Assert.NotNull(result);
         Assert.Contains(cards, c => c.Id == result.Id);
+    }
+
+    [Fact]
+    public async Task GetNextCardAsync_FallsBackToRawCardAccuracy_WhenUserHasNoCorrectAnswers()
+    {
+        // C_user=0 → P(Term|Correct,User) is undefined; fall back to C_term/N_term per card
+        // card1: C_term=0, N_term=3 → fallback score = 0/3 = 0.0
+        // card2: C_term=0, N_term=2 → fallback score = 0/2 = 0.0
+        // Both score 0.0, below threshold; card1 is first in the list so it is returned
+        var card1 = new Card { Id = 1, Front = "Q1", Back = "A1" };
+        var card2 = new Card { Id = 2, Front = "Q2", Back = "A2" };
+        _cardRepo.Setup(r => r.GetByDeckIdAsync(1)).ReturnsAsync(new List<Card> { card1, card2 });
+
+        var history = new List<ReviewResult>
+        {
+            new() { CardId = 1, UserId = 1, Outcome = ReviewOutcome.Incorrect },
+            new() { CardId = 1, UserId = 1, Outcome = ReviewOutcome.Incorrect },
+            new() { CardId = 1, UserId = 1, Outcome = ReviewOutcome.Incorrect },
+            new() { CardId = 2, UserId = 1, Outcome = ReviewOutcome.Incorrect },
+            new() { CardId = 2, UserId = 1, Outcome = ReviewOutcome.Incorrect },
+        };
+        _reviewResultRepo.Setup(r => r.GetByUserAndDeckAsync(1, 1)).ReturnsAsync(history);
+
+        var result = await CreateService().GetNextCardAsync(1, 1);
+
+        Assert.NotNull(result);
+        Assert.Contains(new[] { card1.Id, card2.Id }, id => id == result.Id);
     }
 }

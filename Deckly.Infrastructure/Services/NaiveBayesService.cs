@@ -24,9 +24,13 @@ namespace Deckly.Infrastructure.Services
 
             if (!history.Any()) return cards[new Random().Next(cards.Count)];
 
-            var totalAttempts = history.Count;
-            var totalCorrect = history.Count(r => r.Outcome == ReviewOutcome.Correct);
-            var overallAccuracy = (double)totalCorrect / totalAttempts;
+            // N_user: total attempts across all cards (correct + incorrect)
+            var nUser = history.Count;
+            // C_user: total correct attempts across all cards
+            var cUser = history.Count(r => r.Outcome == ReviewOutcome.Correct);
+
+            // P(Correct|User) = C_user / N_user
+            var pCorrectGivenUser = (double)cUser / nUser;
 
             var cardScores = new List<(Card Card, double Score)>();
 
@@ -39,13 +43,31 @@ namespace Deckly.Infrastructure.Services
                     continue;
                 }
 
-                var cardAttempts = cardHistory.Count;
-                var cardCorrect = cardHistory.Count(r => r.Outcome == ReviewOutcome.Correct);
+                // N_term: total attempts for this card (correct + incorrect)
+                var nTerm = cardHistory.Count;
+                // C_term: total correct attempts for this card
+                var cTerm = cardHistory.Count(r => r.Outcome == ReviewOutcome.Correct);
 
-                var termAccuracy = (double)cardCorrect / cardAttempts;
-                var pCorrect = (overallAccuracy + termAccuracy) / 2.0;
+                // If the user has never answered anything correctly we cannot compute
+                // P(Term|Correct, User), so fall back to the raw card accuracy.
+                if (cUser == 0)
+                {
+                    cardScores.Add((card, (double)cTerm / nTerm));
+                    continue;
+                }
 
-                cardScores.Add((card, pCorrect));
+                // P(Term|Correct, User) = C_term / C_user
+                // Probability that this card was the one answered, given the answer was correct
+                var pTermGivenCorrectAndUser = (double)cTerm / cUser;
+
+                // P(Term|User) = N_term / N_user
+                // Probability that this card was attempted, across all of the user's attempts
+                var pTermGivenUser = (double)nTerm / nUser;
+
+                // Bayes: P(Correct|Term, User) = P(Term|Correct, User) * P(Correct|User) / P(Term|User)
+                var pCorrectGivenTermAndUser = (pTermGivenCorrectAndUser * pCorrectGivenUser) / pTermGivenUser;
+
+                cardScores.Add((card, pCorrectGivenTermAndUser));
             }
 
             var prioritised = cardScores
