@@ -50,7 +50,7 @@ deckly-reloaded/
 └── .github/
     └── workflows/
         ├── deploy.yml           # CI/CD pipeline for the backend
-        └── auzre... .yml        # Auto generated CI/CD pipeline for front end deployments
+        └── azure... .yml        # Auto generated CI/CD pipeline for front end deployments
 ```
 
 ---
