@@ -14,11 +14,9 @@ Study sessions use a Naive Bayes algorithm to decide which card to show next, fo
 
 ## Where It Came From
 
-I know what it feels like to not be able to communicate with family members due to a language barrier. My family is from the Kabyle region in Algeria, and I've always wanted to learn Tamazight — a native Berber language that isn't well supported by mainstream learning tools like Duolingo.
+In my first year of university, I built the original Deckly as a Python desktop application to help with learning languages that are not widely known, and do not have many resources available for learning them (such as the language of the Kabylie region, Tamazight, which is where my family originates from). It worked — it had a functional Naive Bayes implementation, two study modes, user accounts, and a custom socket-based auth server. But it was limited in scope: hardcoded config, no tests, SQLite only, and a desktop-only UI that nobody else could use.
 
-In my first year of university, I built the original Deckly as a Python desktop application to help with exactly this. It worked — it had a functional Naive Bayes implementation, two study modes, user accounts, and a custom socket-based auth server. But it was limited in scope: hardcoded config, no tests, SQLite only, and a desktop-only UI that nobody else could use.
-
-This version is the rebuild I always wanted to do. The same idea, built properly.
+This version is the same idea, built properly.
 
 ---
 
@@ -39,7 +37,7 @@ This version is the rebuild I always wanted to do. The same idea, built properly
 
 ## What I'd Build Next
 
-**Text entry study mode** — the original had a mode where you type the translation rather than self-reporting correct/incorrect. This is more rigorous and more effective for learning. The API already supports it via the review submission endpoint — it just needs a frontend implementation.
+**Text entry study mode** — the original had a mode where you type the translation rather than self-reporting correct/incorrect. This, in my opinion, is more effective for learning.
 
 **Full Naive Bayes implementation** — the current algorithm is a simplified version. A properly trained Naive Bayes classifier combined with the SM-2 spaced repetition algorithm (used by Anki) would significantly improve card prioritisation accuracy.
 
@@ -47,7 +45,7 @@ This version is the rebuild I always wanted to do. The same idea, built properly
 
 **Analytics dashboard** — the `ReviewResults` table stores every study attempt with a timestamp and outcome. This data could power accuracy trend charts, streak tracking, per-deck difficulty ratings, and predicted time-to-fluency estimates.
 
-**Official Google Cloud Translate API** — the current translation implementation uses a free unofficial wrapper. A production version would use the official Google Cloud Translation API with a proper API key, usage limits, and error handling.
+**Official Google Cloud Translate API** — the current translation implementation uses an alternate API, called MyMemory. A production version would use the official Google Cloud Translation API with a proper API key, usage limits, and error handling.
 
 **Mobile app** — the original had an incomplete Kivy mobile port. A proper React Native version sharing the same backend would be the natural next step.
 

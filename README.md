@@ -34,14 +34,13 @@ deckly-reloaded/
 │   └── Services/                # NaiveBayesService, TranslationService
 │
 ├── Deckly.Tests/                # xUnit test project
-│   ├── Repositories/            # Repository tests (EF InMemory)
-│   └── Services/                # Service tests (Moq)
 │
 ├── client/                      # React TypeScript frontend
 │   ├── src/
+|   |   ├── api/                 # Handles axios setup
 │   │   ├── components/          # Reusable UI components
 │   │   ├── pages/               # Page-level components
-│   │   └── services/            # Axios API calls
+│   │   └── types/               # Defines types of objects returned by controllers
 │
 ├── docs/                        # Further documentation
 │   ├── ARCHITECTURE.md          # Architectural decisions and patterns
@@ -50,14 +49,15 @@ deckly-reloaded/
 │
 └── .github/
     └── workflows/
-        └── deploy.yml           # CI/CD pipeline
+        ├── deploy.yml           # CI/CD pipeline for the backend
+        └── auzre... .yml        # Auto generated CI/CD pipeline for front end deployments
 ```
 
 ---
 
 ## Git Flow
 
-This project follows a simple two-branch workflow:
+This project follows a simple two-branch workflow, as I (Ghiles) am currently the only developer on this project:
 
 - **`main`** — production branch. Every push triggers the CI/CD pipeline, which builds, tests, and deploys to Azure automatically. Never push broken code directly to `main`.
 - **`dev`** — development branch. All feature work happens here. When a feature is complete and tested locally, it is merged into `main` via a pull request.
@@ -98,49 +98,35 @@ git clone https://github.com/your-username/deckly-reloaded.git
 cd deckly-reloaded
 ```
 
-### 2. Set up environment variables
-
-Create `Deckly.API/appsettings.Development.json` (this file is gitignored):
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=Deckly;Trusted_Connection=True;"
-  },
-  "Jwt": {
-    "Key": "your-secret-key-minimum-33-characters-long",
-    "Issuer": "deckly-api",
-    "Audience": "deckly-client",
-    "ExpiryHours": 24
-  }
-}
-```
-
-> The JWT key must be at least 33 characters long.
-
-### 3. Run database migrations
+### 2. Run database migrations
 
 ```bash
 dotnet ef database update --project Deckly.Infrastructure --startup-project Deckly.API
 ```
 
-### 4. Run the API
+### 3. Run the API
 
 ```bash
 dotnet run --project Deckly.API/Deckly.API.csproj
 ```
 
-The API will be available at `http://localhost:5240`.
+### 4. Set up the frontend environment
 
-### 5. Run the frontend
+Copy `client/.env.development.example` to `client/.env.development` and replace `PORT` with the port your local API runs on (shown in the terminal when you run `dotnet run`):
+
+```bash
+cp client/.env.development.example client/.env.development
+# then open client/.env.development and set the correct port, e.g.:
+# VITE_API_URL=http://localhost:5240
+```
+
+### 6. Run the frontend
 
 ```bash
 cd client
 npm install
 npm run dev
 ```
-
-The frontend will be available at `http://localhost:5173`.
 
 ---
 

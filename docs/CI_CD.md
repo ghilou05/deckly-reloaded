@@ -2,13 +2,18 @@
 
 ## Overview
 
-Every push to `main` triggers a GitHub Actions pipeline that builds, tests, and deploys the API to Azure automatically. No manual deployments.
+Every push to `main` triggers a GitHub Actions pipeline that builds, tests, and deploys the API and front end to Azure automatically. No manual deployments.
 
 ---
 
 ## Pipeline Walkthrough
 
-The pipeline is defined in `.github/workflows/deploy.yml`.
+The pipeline consists of two yaml files, both located in .github\workflows:
+
+| File | Purpose |
+|---|---|---|
+| deploy.yml | Builds and deploys the back end (i.e. Deckly.API, Deckly.Infrastructure, Deckly.Tests) |
+| azure-static-web-apps... .yml | Auto generated yaml file by Azure, builds and deploys the front end (i.e. client/) |
 
 ### Trigger
 
@@ -21,7 +26,7 @@ on:
 
 Only pushes to `main` trigger a deployment. Development work happens on `dev` and is merged to `main` when ready.
 
-### Steps
+### Steps deploy.yml executes
 
 **1. Checkout** — pulls the latest code onto a fresh Ubuntu virtual machine provided by GitHub.
 
@@ -68,52 +73,3 @@ No secrets are committed to the repository. The following are managed as Azure A
 Azure App Service Application Settings override `appsettings.json` at runtime. The production JWT key is never in the codebase — only in Azure.
 
 The GitHub Actions deployment credential is stored as a repository secret (`AZURE_PUBLISH_PROFILE`) containing the Azure publish profile. It is never logged or exposed.
-
----
-
-## Setting Up Azure From Scratch
-
-If you want to deploy your own instance:
-
-### 1. Create a resource group
-
-```bash
-az group create --name deckly-rg --location westeurope
-```
-
-### 2. Create an Azure SQL server and database
-
-Do this via the Azure Portal — search for SQL databases, create new, and create a new server at the same time. Use SQL authentication and note your admin username and password.
-
-### 3. Set firewall rules
-
-In the Azure Portal, go to your SQL server → Networking → enable public access and add your client IP. Also enable "Allow Azure services to access this server".
-
-### 4. Run migrations against Azure SQL
-
-Temporarily update `appsettings.Development.json` with the Azure connection string, then:
-
-```bash
-dotnet ef database update --project Deckly.Infrastructure --startup-project Deckly.API
-```
-
-Then revert to your local connection string.
-
-### 5. Create an App Service
-
-In the Azure Portal, create a Web App with:
-- Runtime: .NET 9
-- OS: Linux
-- Pricing: Free F1 (for demo) or Basic B1 (for production)
-
-### 6. Set Application Settings
-
-In the App Service → Environment variables, add all the settings listed in the Secrets Management table above.
-
-### 7. Download the publish profile
-
-App Service → Overview → Download publish profile. Add the contents as a GitHub secret named `AZURE_PUBLISH_PROFILE`.
-
-### 8. Push to main
-
-The pipeline fires automatically and deploys to Azure.
