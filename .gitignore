@@ -36,6 +36,11 @@ appsettings.Development.json
 appsettings.Local.json
 *.env
 .env
+client/.env.development
 
 # Publish output
 publish/
+
+# Frontend
+client/node_modules/
+client/dist/
